@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "live-video-assistant"
+version = "0.1.0"
+description = "A live video assistant with memory, measured on streaming video question answering."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Avika Khemuka" }]
+dependencies = [
+    "av>=15",
+    "numpy>=1.26",
+    "pillow>=10",
+]
+
+[project.optional-dependencies]
+# Runs a vision-language model in this process (needed for the GPU runs).
+hf = [
+    "torch>=2.2",
+    "torchvision>=0.17",
+    "transformers>=5.0",
+    "num2words>=0.5",
+]
+dev = [
+    "pytest>=8",
+    "ruff>=0.17.7,<0.18", # one minor series, so formatting checks do not drift
+]
+
+[project.scripts]
+lva = "lva.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = [
+    "RUF001", # the benchmark's own prompts contain curly quotes; they must stay byte-identical
+]

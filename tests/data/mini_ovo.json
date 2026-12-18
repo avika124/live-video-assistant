@@ -1,0 +1,19 @@
+[
+  {"id": 0, "task": "EPM", "video": "demo/clock.mp4", "realtime": 4.2,
+   "question": "Which number was on screen at the start?", "answer": "zero",
+   "options": ["zero", "ten", "twenty", "thirty"], "gt": 0},
+  {"id": 1, "task": "OCR", "video": "demo/clock.mp4", "realtime": 7,
+   "question": "Which number is on screen now?", "answer": "70",
+   "options": ["77", "70", "83"], "gt": 1},
+  {"id": 2, "task": "REC", "video": "demo/other.mp4", "activity": "wave a hand",
+   "start_times": [1], "end_times": [3],
+   "test_info": [{"realtime": 2, "count": 0}, {"realtime": 5.0, "count": 1}]},
+  {"id": 3, "task": "SSR", "video": "demo/other.mp4", "tutorial": "MakeTea",
+   "all_steps": ["boil water", "pour water"], "start_time": [1, 4], "end_time": [3, 6],
+   "test_info": [{"realtime": 2, "step": "boil water", "type": 1},
+                 {"realtime": 2, "step": "pour water", "type": 0}]},
+  {"id": 4, "task": "CRR", "video": "demo/clock.mp4",
+   "question": "What does the person pick up?", "answer": "A cup.",
+   "ask_time": 3, "clue_time": 6,
+   "test_info": [{"realtime": 3, "type": 0}, {"realtime": 8, "type": 1}]}
+]

@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+build/
+dist/
+
+# Benchmark data and model weights are downloaded, never committed.
+/data/
+*.mp4
+*.part
+
+# Run outputs. Copy the ones you want to keep into results/published/.
+results/*
+!results/published/
+!results/.gitkeep

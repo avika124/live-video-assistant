@@ -83,4 +83,9 @@ effect, not a small one.
 
 ## Deviations
 
-None yet.
+1. **A bug fixed before any `dev` run (22 December 2026).** In the first fit check every
+   run with this model failed. Its published video settings resize frames to 384 x 384 with one
+   colour normalisation, while its vision encoder is built for 448 x 448. The code now uses
+   the model's own image settings for video in that case: 448 x 448 and the matching
+   normalisation, as in the authors' video example. The size follows from the model, not from
+   any score. SmolVLM2 is not affected. Test: `tests/test_hf_settings.py`.

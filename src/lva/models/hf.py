@@ -56,6 +56,7 @@ class TransformersModel:
         )
         self.model.to(self.device).eval()
 
+        self._video_settings_fixed = _fix_video_settings(self.processor, self.model.config)
         has_video = getattr(self.processor, "video_processor", None) is not None
         if frames_as == "auto":
             frames_as = "video" if has_video else "images"
@@ -289,9 +290,46 @@ class TransformersModel:
             "frames_as": self.frames_as,
             **self._versions,
         }
+        if self._video_settings_fixed:
+            info["video_settings_fixed"] = self._video_settings_fixed
         if self.device.startswith("cuda"):
             info["gpu"] = self._torch.cuda.get_device_name(0)
         return info
+
+
+def _fix_video_settings(processor: Any, config: Any) -> dict[str, Any] | None:
+    """Prepare video frames like images when the published video size cannot fit the model.
+
+    InternVL3.5's published settings resize video frames to 384 x 384, while its vision
+    encoder is built for 448 x 448, the size its image settings and its authors' own video
+    example use. The model then fails on every frame. The image settings (size and colour
+    normalisation) are used for video only when they match the encoder and the video ones
+    do not. Returns what was set, or None when nothing had to change.
+    """
+    video = getattr(processor, "video_processor", None)
+    image = getattr(processor, "image_processor", None)
+    expected = getattr(getattr(config, "vision_config", None), "image_size", None)
+    if video is None or image is None or expected is None:
+        return None
+    height, width = (expected, expected) if isinstance(expected, int) else expected
+
+    def sides(size: Any) -> tuple[Any, Any]:
+        get = size.get if isinstance(size, dict) else lambda key: getattr(size, key, None)
+        return get("height"), get("width")
+
+    video_sides = sides(video.size)
+    # Sizes given another way (such as a longest edge) are not fixed sizes: leave them alone.
+    if None in video_sides or video_sides == (height, width):
+        return None
+    if sides(image.size) != (height, width):
+        return None
+    for name in ("size", "image_mean", "image_std"):
+        setattr(video, name, getattr(image, name))
+    return {
+        "size": [height, width],
+        "image_mean": list(image.image_mean),
+        "image_std": list(image.image_std),
+    }
 
 
 def _cached_revision(model_id: str) -> str | None:

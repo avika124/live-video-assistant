@@ -5,8 +5,9 @@ same day, also before any GPU run. It fixes what is measured and how, so that re
 cannot shape the rules after the fact. Changes after the first run go in the "Deviations"
 section at the end, with a date and a reason.
 
-**This is a draft until its author confirms it.** Edit the choices marked *(choice)* before
-the first real run, then leave them alone.
+**Confirmed by its author on 22 December 2026, after the `dev` runs and before any `test`
+run.** The text was not changed between the `dev` runs and this confirmation. The choices
+marked *(choice)* are now fixed.
 
 ## 1. Questions
 
@@ -237,4 +238,12 @@ more; whatever still fails stays wrong.
 
 ## Deviations
 
-None yet.
+Decided on 22 December 2026, after the `dev` results were known and before any `test` run:
+
+1. **The plan was confirmed late.** It was still marked as a draft when `dev` was run.
+2. **Fewer runs on `test`.** Section 5 repeats every stage 1 run on `test`. To fit the free
+   GPU time, only the six runs that the claims of section 1 need are made, at 16 frames per
+   question: `blind`; `reread`; `recent`, last 8 s; `memory` 12 + 4; `memory` 12 + 4 with the
+   `even` rules; `memory` 12 + 4 with `--encode-once`.
+3. **The even comparison uses 12 + 4 on `test`.** On `dev` it was only run with 8 + 8. Using
+   the split chosen on `dev` for both means the two runs differ only in the rules.

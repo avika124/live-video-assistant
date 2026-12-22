@@ -176,7 +176,8 @@ what will count as memory helping. In short:
 nothing here is confirmed yet. Every number is SmolVLM2-2.2B-Instruct in half precision on
 one Tesla T4, on the 699 `dev` questions, with 16 frames per question unless a row says
 otherwise. No question failed in any run. The analysis plan was still marked as a draft
-when these runs were made.
+when these runs were made. The raw answers, the full report and every comparison are in
+[`results/published/dev`](results/published/dev).
 
 ### Encoding each frame once: 3.7 times faster, almost the same answers
 
@@ -275,8 +276,9 @@ tests/                    the test suite
 
 ## Data and licences
 
-The code is under the MIT licence. This repository holds no benchmark data: questions and
-videos are downloaded from their publishers when you run `lva ovo fetch`. OVO-Bench's
+The code is under the MIT licence. This repository holds no benchmark questions or
+videos: they are downloaded from their publishers when you run `lva ovo fetch`. The published
+result files do hold the benchmark's correct answers and video names. OVO-Bench's
 repository states CC BY-NC-SA 4.0 for the benchmark and its dataset page states
 CC BY-SA 4.0; its videos come from other datasets (Ego4D, COIN, YouCook2 and others) that
 have their own terms. Check those terms before using or sharing the data.

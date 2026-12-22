@@ -7,15 +7,16 @@ training a model.
 Think of smart glasses: "where did I put the screwdriver?" has to be answered in about a
 second, from something seen four minutes ago, by a system that cannot keep every frame.
 
-**Status: stages 1 to 3 of 4 are built and tested on a CPU. Nothing has been measured on a
-GPU yet**, so there is no accuracy or speed number to report; the results section below is
-empty until the first runs are in. One notebook runs all of it on a free T4.
+**Status: stages 1 to 3 of 4 are built and measured on the `dev` split; the final `test`
+split has not been run.** On one T4, encoding each frame once cut the median answer delay
+from 1.59 s to 0.43 s with 694 of 699 answers unchanged. The memory itself has not shown an
+accuracy benefit over simpler assistants. See [Results](#results).
 
 | Stage | What it adds | State |
 |---|---|---|
-| 1. Baselines | Simple assistants, and a harness that measures accuracy, answer delay and memory | Built, not yet measured |
-| 2. Memory | The newest frames kept as they are, older moments in a fixed-size memory searched by question | Built, not yet measured |
-| 3. Speed | Each frame encoded once as it arrives; no vision work at question time | Built, not yet measured |
+| 1. Baselines | Simple assistants, and a harness that measures accuracy, answer delay and memory | Built, measured on `dev` |
+| 2. Memory | The newest frames kept as they are, older moments in a fixed-size memory searched by question | Built, measured on `dev` |
+| 3. Speed | Each frame encoded once as it arrives; no vision work at question time | Built, measured on `dev` |
 | 4. Release | Results anyone can rerun, a demo, the benchmark contributed to lmms-eval | Not started |
 
 ## What is here
@@ -171,8 +172,88 @@ what will count as memory helping. In short:
 
 ## Results
 
-None yet. This section will hold the output of `lva report` for every run, with the model,
-the split, the number of frames and the GPU named next to every number.
+**These are `dev` results, used to choose settings. The `test` split has not been run**, so
+nothing here is confirmed yet. Every number is SmolVLM2-2.2B-Instruct in half precision on
+one Tesla T4, on the 699 `dev` questions, with 16 frames per question unless a row says
+otherwise. No question failed in any run. The analysis plan was still marked as a draft
+when these runs were made.
+
+### Encoding each frame once: 3.7 times faster, almost the same answers
+
+The memory assistant with 12 newest and 4 remembered frames, the split the plan's rule
+picked on `dev`:
+
+| | Pictures | `--encode-once` |
+|---|---:|---:|
+| Answer delay, median (s) | 1.59 | **0.43** |
+| Answer delay, 95th percentile (s) | 1.77 | **0.53** |
+| Frames and vectors held, most at any question (MB) | 340.0 | **85.6** |
+| Compute per second of stream while watching (s) | **0.029** | 0.099 |
+| Accuracy, official rule (%) | 39.8 | 39.8 |
+
+694 of 699 answers are the same text, and every question was answered faster. The price is
+about 3.4 times more work while watching, still about a tenth of a second per second of
+stream at one frame a second.
+
+### Accuracy: the memory has not shown a benefit
+
+| Run | Official % | 95% interval | Strict % | Median delay (s) | 95th percentile (s) | Peak GPU (MB) |
+|---|---:|---:|---:|---:|---:|---:|
+| `memory`, 8 + 8, keeps `even`, picks by `even` | 41.5 | 36.6 to 46.7 | 43.5 | 1.51 | 1.67 | 5583 |
+| `recent`, last 32 s | 41.5 | 36.8 to 46.8 | 44.3 | 1.76 | 2.05 | 4836 |
+| `recent`, last 8 s | 41.3 | 36.5 to 46.7 | 44.3 | 1.62 | 1.99 | 4836 |
+| `reread`, 8 frames | 41.3 | 36.9 to 46.3 | 41.6 | 0.90 | 1.12 | 4617 |
+| `ring` | 41.2 | 36.4 to 46.2 | 44.1 | 1.59 | 1.95 | 4836 |
+| `memory`, 8 + 8, keeps `distinct`, picks by `even` | 40.8 | 36.0 to 45.9 | 43.0 | 1.49 | 1.58 | 5583 |
+| `memory`, 12 + 4, **encode-once** | 39.8 | 35.3 to 44.7 | 42.3 | 0.43 | 0.53 | 5571 |
+| `memory`, 12 + 4 | 39.8 | 35.3 to 44.7 | 42.2 | 1.59 | 1.77 | 5583 |
+| `memory`, 8 + 8 | 39.1 | 34.5 to 44.2 | 41.2 | 1.50 | 1.68 | 5583 |
+| `memory`, 8 + 8, memory of 64 | 39.1 | 34.4 to 44.2 | 40.9 | 1.62 | 1.79 | 5583 |
+| `memory`, 8 + 8, keeps `even`, picks by `question` | 38.7 | 34.1 to 43.8 | 41.1 | 1.46 | 1.59 | 5583 |
+| `memory`, 4 + 12 | 38.6 | 34.0 to 43.9 | 40.6 | 1.59 | 1.76 | 5583 |
+| `reread`, 32 frames | 37.9 | 33.1 to 43.8 | 42.5 | 3.53 | 4.18 | 5281 |
+| `reread`, 16 frames | 37.5 | 32.7 to 42.9 | 39.8 | 1.68 | 1.99 | 4836 |
+| `reread`, 64 frames | 37.3 | 32.8 to 42.6 | 43.3 | 6.45 | 7.59 | 6166 |
+| `blind` | 35.9 | 32.0 to 40.6 | 35.9 | 0.08 | 0.09 | 4389 |
+
+`memory, 12 + 4` means 12 newest and 4 remembered frames. Unless a row says otherwise, the
+memory holds 256 frames, keeps `distinct` and picks by `question`.
+
+- **Always giving the most common answer scores 42.3%.** No run beats that under the
+  official rule. Under the strict rule some do, by at most 2 points, which is well inside
+  the intervals.
+- **Most overall differences between the runs with video are within chance.** `reread`
+  with 8 frames is the exception. It gets more questions right than the memory assistant
+  (38.5% against 33.2% with every question counted equally, p = 0.003, exact McNemar test,
+  not corrected for the number of comparisons made).
+- **More frames did not help `reread`.** Going from 8 to 64 frames made answers about 7
+  times slower and got fewer questions right (30.0% against 38.5%, p < 0.001), mostly on
+  the forward questions.
+
+### The claims in the analysis plan, on `dev`
+
+For the 12 + 4 split. Accuracies are task averages.
+
+| Claim | Outcome | Numbers |
+|---|---|---|
+| Encode-once answers faster than `reread` at the same accuracy, and keeps up with the stream | Holds | 0.43 s against 1.68 s; 39.8% against 37.5%; 0.099 s of compute per second of stream |
+| The frames held never exceed the configured size | Holds | 256 at most |
+| Memory beats `reread` on the past | Higher, but within chance | 44.5% against 42.6% |
+| Memory is no worse than `recent` on the present | Fails, within chance | 63.0% against 65.2% (last 8 s) and 63.3% (last 32 s) |
+| Looking at content beats an even spread on the past | Fails, within chance | 44.5% against 47.3% (the even spread uses 8 + 8) |
+
+### Why the forward questions score low
+
+On forward questions the control without video beats the memory assistant (29.3% against
+16.1% of questions). 203 of these 403 questions want a yes or no, and with 12 + 4 frames
+the model:
+
+- gave something else, such as "man", 107 times;
+- gave the right word in lowercase 27 times. The official rule counts "yes" as wrong when
+  the answer is "Yes"; the strict rule accepts it.
+
+So part of the low overall score is this small model not following the answer format, not
+only which frames it was shown.
 
 ## Layout
 

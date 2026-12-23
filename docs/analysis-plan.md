@@ -247,3 +247,12 @@ Decided on 22 December 2026, after the `dev` results were known and before any `
    `even` rules; `memory` 12 + 4 with `--encode-once`.
 3. **The even comparison uses 12 + 4 on `test`.** On `dev` it was only run with 8 + 8. Using
    the split chosen on `dev` for both means the two runs differ only in the rules.
+4. **The model on `test` is InternVL3.5-4B.** Section 4 names SmolVLM2-2.2B as the main model.
+   After both models were measured on `dev`, the six runs on `test` are made with
+   `OpenGVLab/InternVL3_5-4B-HF`, revision `6bd4487402`, in half precision: it scores higher and
+   follows the benchmark's answer format, so its answers say more about the frames it was
+   shown. This choice uses `dev` scores only. All settings, the 12 + 4 split included, stay as
+   they are. SmolVLM2 has no `test` result, and its `dev` numbers are not presented as one.
+   The claims of section 1 are judged on these six runs. On `dev`, with this model, the speed
+   and flat memory claims held, memory was within chance of `reread` on the past, and the
+   other two claims failed.

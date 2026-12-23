@@ -9,8 +9,9 @@ second, from something seen four minutes ago, by a system that cannot keep every
 
 **Status: stages 1 to 3 of 4 are built and measured on the `dev` split; the final `test`
 split has not been run.** On one T4, encoding each frame once cut the median answer delay
-from 1.59 s to 0.43 s with 694 of 699 answers unchanged. The memory itself has not shown an
-accuracy benefit over simpler assistants. See [Results](#results).
+from 1.59 s to 0.43 s with SmolVLM2-2.2B (694 of 699 answers unchanged) and from 3.16 s to
+2.38 s with InternVL3.5-4B (all 699 unchanged). The memory itself has not shown an accuracy
+benefit over simpler assistants with either model. See [Results](#results).
 
 | Stage | What it adds | State |
 |---|---|---|
@@ -174,9 +175,9 @@ what will count as memory helping. In short:
 
 **These are `dev` results, used to choose settings. The `test` split has not been run**, so
 nothing here is confirmed yet. Every number is SmolVLM2-2.2B-Instruct in half precision on
-one Tesla T4, on the 699 `dev` questions, with 16 frames per question unless a row says
-otherwise. No question failed in any run. The analysis plan was still marked as a draft
-when these runs were made. The raw answers, the full report and every comparison are in
+one Tesla T4, on the 699 `dev` questions, with 16 frames per question, unless a row or
+section says otherwise. No question failed in any run. The analysis plan was still marked as
+a draft when the SmolVLM2 runs were made. The raw answers, the full report and every comparison are in
 [`results/published/dev`](results/published/dev).
 
 ### Encoding each frame once: 3.7 times faster, almost the same answers
@@ -255,6 +256,47 @@ the model:
 
 So part of the low overall score is this small model not following the answer format, not
 only which frames it was shown.
+
+### The same comparison with a stronger model
+
+InternVL3.5-4B, with the same prompts, scoring and frame budget. The runs, the predictions
+and the rule for going on were [written down](docs/plan-stronger-model.md) before any `dev`
+score of this model. One bug was fixed after a first fit check and is listed there. Raw
+answers and comparisons are in
+[`results/published/dev-internvl3.5-4b`](results/published/dev-internvl3.5-4b).
+
+| Run, 16 frames | Past | Now | Forward | Official % | 95% interval | Median delay (s) | Peak GPU (MB) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `recent`, last 8 s | 49.3 | 71.9 | 45.5 | 55.6 | 51.1 to 60.2 | 3.28 | 10138 |
+| `memory`, 12 + 4, keeps `even`, picks by `even` | 45.5 | 67.8 | 50.7 | 54.6 | 50.4 to 59.4 | 3.14 | 10870 |
+| `memory`, 12 + 4 | 44.1 | 66.8 | 50.4 | 53.8 | 49.5 to 58.7 | 3.16 | 10870 |
+| `memory`, 12 + 4, **encode-once** | 44.1 | 66.8 | 50.4 | 53.8 | 49.5 to 58.7 | 2.38 | 11203 |
+| `reread` | 41.4 | 64.7 | 46.1 | 50.8 | 46.8 to 55.2 | 3.33 | 10138 |
+| `blind` | 48.4 | 32.3 | 28.3 | 36.3 | 32.6 to 40.5 | 0.12 | 9156 |
+
+The strict scores are the same. Always giving the most common answer scores 42.3%.
+
+| Prediction | Outcome | Numbers |
+|---|---|---|
+| P1. The model follows the yes/no format | Holds | 203 of 203 |
+| P2. Memory beats the most common answer | Holds | 53.8% against 42.3% |
+| P3. Content-based memory beats even memory on the past | Fails, within chance | 44.1% against 45.5%, p = 1.00 |
+| P4. Memory is no lower than `recent` on the present | Fails | 66.8% against 71.9%, p = 0.023 |
+| P5. Memory beats `reread` on the past | Higher, but within chance | 44.1% against 41.4%, p = 0.85 |
+| P6. Encode-once is faster at the same accuracy, by less than 3.7 times | Holds | 2.38 s against 3.16 s (1.3 times), all 699 answers the same |
+
+The p-values are exact McNemar tests on pooled questions, not corrected for the number of
+comparisons.
+
+- **The model mattered, the choice of frames did not.** With the same frames, the stronger
+  model gets 52.4% of questions right against 33.2%. Almost all of the gain is on the forward
+  questions (47.6% against 16.1%).
+- **On the past, no run with video is clearly better than no video.** The memory got 43 of the
+  100 questions right and `blind` 45. These questions do not show that any of these
+  assistants remembers.
+- **Encode-once helps less here.** The language model takes a larger share of the time, and
+  frames take as much room encoded as they do as pictures (336 MB against 340 MB at most).
+  Compute per second of stream rises from 0.030 s to 0.078 s.
 
 ## Layout
 
